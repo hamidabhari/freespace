@@ -8,7 +8,7 @@
 [hidden]{display:none!important}#camera{position:absolute;bottom:14px;left:14px;background:#f3efdfed;padding:4px}#camera button{font-size:12px;border:0}#dims{gap:0}#dims button{padding:7px 14px}#dims button.active{background:#b74021;border-color:#b74021}#volume{border-color:#b74021}#volume select{max-width:110px}#volume h2{margin:0}#volume .row{margin-bottom:10px}
 @media(max-width:600px){#camera{bottom:4px;left:4px}#dims button{padding:5px 7px}nav{gap:4px}#views{gap:3px}#camera button{padding:4px}}
 </style>
-<header><div><small>Section studies &nbsp; / &nbsp; 01</small><h1>Freespace</h1></div><div class="row"><button id="reset">Reset</button><button id="save">Export SVG ↓</button></div></header>
+<header><div><small>Berlin &nbsp; / &nbsp; Section study 02</small><h1>Freespace</h1></div><div class="row"><button id="reset">Reset</button><button id="save">Export SVG ↓</button></div></header>
 <main><article>
 <nav><div class="row" id="dims"><button class="active">2D</button><button>3D</button></div><div class="row" id="views"><button>Host</button><button>Freespace</button><button class="active">Intersection</button></div>
 <div class="row"><button id="edit" aria-pressed="false">Edit path</button><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="plus" aria-label="Zoom in">+</button></div></nav>
@@ -18,17 +18,17 @@
 </article><aside>
 <section id="volume" hidden>
 <div class="row"><h2><i>3D</i>Spatial form</h2><select id="style3" aria-label="Building style"><option>Cutaway</option><option>Frame</option><option>Solid</option></select></div>
-<div id="spatial"></div>
+<div id="diagram"></div><div id="sheetTools" hidden><label for="plane" id="planeLabel">Floor</label><select id="plane" style="width:100%;max-width:none;margin:6px 0"></select><label id="wallsLabel">Perimeter study<input type="checkbox" id="walls" checked></label><p id="note"></p></div><div id="spatial"></div>
 <div class="row"><select id="node3" aria-label="Active joint"></select><button id="locate">Locate joint</button></div>
 <label for="shift">Joint offset<output id="offset"></output></label><input id="shift" type="range" min="-100" max="100" step="1">
 <p>Offset moves one joint across the building. Edit the section in 2D to change its profile.</p></section>
 <section><h2><i>01</i>Host building</h2><div class="row" id="axes"><button class="active">Longitudinal</button><button>Transverse</button></div>
 <svg id="plan" viewBox="0 0 290 86"></svg><div id="building"></div></section>
 <section><h2><i>02</i>Freespace</h2>
-<div class="row"><select id="preset" aria-label="Path study"><option>Folded passage</option><option>Rising chamber</option><option>Split level</option></select><button id="draw">Draw path</button></div>
+<div class="row"><select id="preset" aria-label="Path study"><option>Hidden chambers</option><option>Folded passage</option><option>Rising chamber</option><option>Split level</option></select><button id="draw">Draw path</button></div>
 <p id="help">Choose Edit path to move joints. Drag the orange diamond to adjust local depth.</p>
 <div class="row" id="tools" style="display:none"><button id="add">Insert joint</button><button id="del">Remove</button><button id="undo">Undo</button></div>
-<div id="form"></div></section>
+<label>Secondary blades<input type="checkbox" id="fork" checked></label><label>Line studies<input type="checkbox" id="traces" checked></label><div id="form"></div></section>
 <section><h2><i>03</i>Intersection</h2><div id="cut"></div>
 <label>Show removed structure<input type="checkbox" id="ghost"></label></section>
 </aside></main>
@@ -36,16 +36,17 @@
 const $=id=>document.getElementById(id),paper=$('paper'),ink='#24241e',ivory='#faf5dd',red='#c74923';
 let three=false,showJoint=false;
 const canvas=$('model');
-const fields=[['spatial','slice','Host cutaway',0,100,1,44,'%'],['spatial','span','Shell width',.4,25,.1,7.2],['spatial','twist','Twist',-85,85,1,38,'°'],['spatial','drift','Lateral sweep',-100,100,1,37,'%'],['spatial','fin','Plate extension',0,3,.1,1.1],['building','floors','Floors',2,16,1,6],['building','length','Length',12,100,1,48],['building','width','Width',6,60,1,18],['building','height','Floor height',2.6,6,.1,3.6],['building','bay','Target bay spacing',2,9,.5,5],
-['form','depth','Shell depth',.5,9,.1,4.2],['form','fold','Fold intensity',0,100,1,68,'%'],['form','ribs','Rib density',1,12,1,6],['cut','gap','Clearance',0,3,.1,.45]];
+const fields=[['diagram','explode','Exploded view',0,100,1,0,'%'],['spatial','slice','Host cutaway',0,100,1,44,'%'],['spatial','span','Shell width',.4,25,.1,7.2],['spatial','twist','Twist',-85,85,1,38,'°'],['spatial','drift','Lateral sweep',-100,100,1,18,'%'],['spatial','fin','Plate extension',0,3,.1,1.1],['building','floors','Floors',2,16,1,5],['building','length','Length',12,100,1,48],['building','width','Width',6,60,1,18],['building','height','Floor height',2.6,6,.1,3.6],['building','bay','Target bay spacing',2,9,.5,4],
+['form','branch','Branch separation',0,140,1,100,'%'],['form','depth','Shell depth',.5,9,.1,4.2],['form','fold','Fold intensity',0,100,1,68,'%'],['form','ribs','Rib density',1,12,1,6],['cut','gap','Clearance',0,3,.1,.19]];
 const studies=[
+[[.186,.866,.15],[.319,.756,.42],[.493,.649,.61],[.59,.609,.52],[.64,.55,1.22],[.681,.539,.93],[.719,.619,.36],[.759,.72,.68],[.796,.839,.82],[.82,.764,.59],[.875,.723,.86],[.904,.565,.42],[.964,.411,.055]],
 [[-.075,.82,.04],[.18,.66,.42],[.46,.48,.84],[.65,.34,1.3],[.76,.7,.74],[.85,.61,1.02],[1.08,.27,.06]],
 [[-.06,.92,.1],[.28,.73,.6],[.51,.64,1.6],[.59,.23,1.1],[.97,-.05,.08]],
 [[-.08,.32,.06],[.24,.5,1.15],[.39,.26,.56],[.52,.62,1.32],[.78,.74,.5],[1.06,.6,.04]]];
 let s={},points,axis=0,mode=2,editing=false,drawing=false,selected=2,historyStack=[],zoom=1,pan=[0,0],drag,origin,X,Y,W,H,k;
 for(let [group,key,name,min,max,step,v,u] of fields){
 $(group).insertAdjacentHTML('beforeend',`<label for="${key}">${name}<output id="${key}Value"></output></label><input id="${key}" type="range" min="${min}" max="${max}" step="${step}" value="${v}">`);
-$(key).oninput=()=>{s[key]=+$(key).value;if(key==='slice')$('style3').selectedIndex=0;render()}
+$(key).oninput=()=>{s[key]=+$(key).value;if(key==='explode'&&sheetView){sheetView=0;camera=home()}if(key==='slice')$('style3').selectedIndex=0;render()}
 }
 function defaults(){for(let [g,key,n,a,b,c,v] of fields)s[key]=+($(key).value=v)}
 function line(x,y,a,b,c=ink,t=1,extra=''){return `<path d="M${x} ${y}L${a} ${b}" stroke="${c}" stroke-width="${t}" fill="none" ${extra}/>`}
@@ -54,6 +55,124 @@ function poly(p,c,t=1,stroke=ink){return `<polygon points="${p.join(' ')}" fill=
 function txt(x,y,str,size=13){return `<text x="${x}" y="${y}" font-family="monospace" font-size="${size}" fill="${ink}" text-anchor="middle">${str}</text>`}
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 function joint(i,side=0,gap=0){let [x,y,r]=points[i];return [X+x*W,Y+y*H+side*k*(r*s.depth/2+gap)]}
+// Local coordinates: horizontal station, depth below roof, distance from viewer.
+function buildStudy(L,T,D,face,stroke,move){
+ const nodes=points.map(([x,y,r,d],i)=>[L*x,T*y,s.depth*r,D*(.5+d/200+s.drift/200*Math.sin(i*1.72-.8))]);
+ const bands=[],coal=0x1d201a,bone=0xfffced,brass=0xd9ae35,pale=0xc3b992;
+ if(nodes.length<2)return {nodes,bands};
+ const first=nodes[0],last=nodes.at(-1);
+ const fork=$('fork').checked&&s.branch>0;
+ const run=last[0]-first[0];
+ function blade(data,depth){
+ return data.map(([t,y,r])=>{
+ let x=first[0]+t*run;
+ let j=1;while(j<nodes.length-1&&nodes[j][0]<x)j++;
+ let a=nodes[j-1],b=nodes[j],v=mix(a,b,clamp((x-a[0])/(b[0]-a[0]),0,1));
+ return [x,v[1]+y*T*s.branch/100,s.depth*r,v[3]+depth*s.span]
+ })
+ }
+ const layers=[nodes];
+ if(fork){
+ layers.push(blade([[.008,-.008,.035],[.14,-.028,.23],[.31,-.121,.28],[.493,-.21,.32],[.604,-.226,.26],[.687,-.04,.03]],.16));
+ layers.push(blade([[-.10,-.197,.04],[-.015,-.26,.51],[.084,-.255,.49],[.195,-.26,.026]],-.05));
+ layers.push(blade([[.016,-.139,.03],[.091,-.185,.32],[.156,-.234,.25],[.226,-.203,.015]],.1));
+ layers.push(blade([[.588,.105,.04],[.68,.099,.43],[.744,.064,.55],[.793,.055,.26],[.905,.075,.02]],-.13));
+ layers.push(blade([[.768,-.063,.03],[.859,-.105,.27],[.951,-.062,.29],[1.035,-.04,.035]],.06));
+ }
+ const paths=[[],[],[]];
+ layers.forEach((chain,id)=>{
+ const band=[];bands.push(band);
+ for(let i=1;i<chain.length;i++){
+ let a=chain[i-1],b=chain[i],dx=b[0]-a[0],n=Math.max(2,Math.round(dx*s.ribs/(id?8:5)));
+ const shift=(i-chain.length/2)*Math.min(1.95,L/chain.length*.5);
+ function ring(t){
+ let [x,y,h,z]=mix(a,b,t),m=i-1+t;
+ let u=s.fold/100,fold=Math.min(t/.38,(1-t)/.62)*h*u;
+ let top=y-h/2-fold*(i%3===0?.42:.1),bot=y+h/2+fold*(i%2?.21:.05);
+ let half=s.span*.5*clamp(h/s.depth,.04,1.42)**.65;
+ let tilt=Math.sin(s.twist*Math.PI/180)*Math.sin(m*1.43+.4);
+ let at=(r,w)=>[x,top+(bot-top)*r,z+half*w];
+ let q=[at(0,tilt*.65),at(.11+.065*tilt,.71),at(.42+.18*tilt,1),at(.87,.62),at(1,-tilt*.55),at(.82,-.83),at(.61-.105*tilt,-1),at(.21+.09*tilt,-.71)];
+ return {x,top,bot,z,half,q,at}
+ }
+ let prev;
+ for(let j=0;j<=n;j++){
+ let t=j/n,v=ring(t);
+ if(j||i===1)band.push(v);
+ let base=mode===2?-D*.68:0;
+ const offset=(r,w)=>move([shift,(id===0?0:id===4?4:-id*1.6)+r*s.depth,base+w*s.span]);
+ if(!id&&(i===1||j))paths.forEach((p,m)=>p.push(v.at(.38+m*.115+.14*Math.sin((i-1+t)*1.77+m),-1.08-.1*m)));
+ if(prev){
+ for(let r=0;r<8;r++){
+ let ang=(r+.5)*Math.PI/4;offset(-Math.cos(ang)*.6,Math.sin(ang)*.6);
+ let f=(r+1)%8,A=prev.q[r],B=v.q[r],C=v.q[f],F=prev.q[f];
+ let tone=[0xe7dcb3,0x807b62,0x22251c,0x454533,0x8a846c,0xdad1b6,0x202118,bone][r];
+ if(r===6&&id>0&&id!==1)tone=(id===2&&i===1&&j<4)?0xf3c72c:(id===3||id===5?0xe5dfbf:bone);
+ if(r===6&&id===1&&i>=3)tone=i===3&&j<4?0xecc432:bone;
+ if(r===6&&!id&&v.bot-v.top>1.35){
+ // Recessed inner lining and horizontal ledges at the widest stations.
+ let U=prev.at(.59,.18),V=v.at(.59,.18);
+ face([A,B,V,U],0x9b926d);face([U,V,v.at(.19,.35),prev.at(.19,.35)],0x35352a);
+ stroke(U,V,bone,1.2);stroke(A,B,coal,1.6);
+ if(j===n||j%4===0){stroke(A,F,coal,2);stroke(F,U,brass,.9)}
+ if(v.bot-v.top>3){
+ let e=prev.at(.46,-.74),g=v.at(.46,-.74);
+ face([e,g,v.at(.49,-.74),prev.at(.49,-.74)],bone);
+ stroke(e,prev.at(.27,-.72),bone,1);
+ stroke(g,v.at(.27,-.72),bone,1);
+ stroke(prev.at(.27,-.72),v.at(.27,-.72),bone,.74)
+ }
+ continue
+ }
+ if(r===7&&((id===1&&i===2)||(id===2&&i===1)))tone=0xf1cc3d;
+ if((j+3*i+id)%13===1&&r===5)tone=0xbe542c;
+ face([A,B,C,F],tone,false);
+ if(r===0||r===5||r===7){
+ face([A,C,F],r===5?0xaba586:0xe6e2cd,false);
+ if((id===2&&i===3)||(r===5&&j%4===1))for(let m=1;m<9;m++)stroke(mix(A,B,m/9),mix(F,C,(m-.9)/9),coal,.52)
+ stroke(A,C,0x6a644d,.52);
+ }
+ stroke(A,B,coal,r===0||r===4?1.8:1);
+ if(j===n||r!==7||j%3===0)stroke(B,C,coal,j===n?1.35:.62);
+ if(r===7||r===5)stroke(mix(A,F,.19),mix(B,C,.19),bone,.74)
+ }
+ if(!id&&j%2===0){offset(.31,-.61);stroke(prev.at(.84,-.77),v.at(.58,-1),coal,1.8)}
+ }
+ prev=v
+ }
+ if(s.fin&&(!id||id===2||id===4)){
+ offsetPlate();
+ function offsetPlate(){
+ move([shift,-id*.9,(mode===2?-D*.68:0)-s.span]);
+ let A=ring(.035).at(.26,-.8),B=ring(.65).at(.03,-.62),C=ring(.99).at(.25,-.82),tip=ring(.58).at(.18,-.93);
+ tip[2]-=s.fin*1.14;tip[1]-=s.fin*(i%2?.52:.2);tip[0]-=s.fin*.88;
+ face([A,B,tip],id===2?0xb74b28:bone);face([B,C,tip],i%3?0xb3af93:brass);
+ stroke(A,tip,coal,1.3);stroke(mix(A,B,.31),tip,coal,.62);
+ }
+ }
+ }
+ });
+ move([0,0,(mode===2?-D*.68:0)-s.span*.84]);
+ if($('traces').checked)paths.forEach((p,j)=>{
+ for(let i=1;i<p.length;i++){
+ let t=(p[i][0]-first[0])/run;
+ if(t<.15+j*.12||t>.97-j*.04)continue;
+ stroke(p[i-1],p[i],[0xb64224,0xdbaf26,0x418258][j],1.65)
+ }
+ });
+ return {nodes,bands}
+}
+function sectionStudy(L,T,D){
+ let artwork='',outlines='';
+ let pt=([x,y])=>[X+k*x,Y+k*y],hex=n=>'#'+n.toString(16).padStart(6,'0');
+ const {bands}=buildStudy(L,T,D,(q,c,b=true)=>artwork+=poly(q.map(pt),hex(c),b?.84:0), (a,b,c,t)=>artwork+=line(...pt(a),...pt(b),hex(c),t),()=>{});
+ for(let band of bands){
+ let loop=[...band.map(v=>pt([v.x,v.top-s.gap])),...band.slice().reverse().map(v=>pt([v.x,v.bot+s.gap]))];
+ outlines+=poly(loop,'black',0)
+ }
+ return {artwork,outlines}
+}
+
 function render(){
 $('volume').hidden=canvas.hidden=$('camera').hidden=!three;
 paper.style.display=three?'none':'block';
@@ -75,49 +194,22 @@ if(three){$('edit').textContent='Edit in 2D';render3();return}
 let defs='<defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(32)"><path d="M0 0V4" stroke="#26251e" stroke-width="1.3"/></pattern>';
 let wall='',bg='',skin='',controls='',anno='',fh=H/s.floors,bw=W/N,sl=.22*k;
 for(let j=0;j<s.floors;j++)for(let i=0;i<N;i++){
-let x=X+i*bw,y=Y+j*fh,f=((i*19+j*13)%11)/11,d=bw*(.18+.65*f);
-bg+=rect(x,y,bw,fh,['#36362b','#484739','#27281f','#565343'][(i*3+j*5)%4])+poly([[x,y],[x+d,y],[x+d*.5,y+fh],[x,y+fh]],'#20211b',0)+poly([[x+d,y+fh],[x+d,y+fh*.12],[x+d-Math.min(d,fh*.38),y+fh]],f>.54?'#ddd6b7':'#89856b',.6)+line(x+d,y,x+d,y+fh,'#c7c1a8',.8);
+let x=X+i*bw,y=Y+j*fh,f=(((i+7)*1471^(j+3)*841^(i*j+3)*131)%103)/103,d=bw*(.24+.64*f);
+bg+=rect(x,y,bw,fh,['#272820','#434235','#1f2019','#353528'][Math.floor(f*4)])+poly([[x,y],[x+d,y],[x+d*.5,y+fh],[x,y+fh]],'#20211b',0)+poly([[x+d,y+fh],[x+d,y+fh*.12],[x+d-Math.min(d,fh*.38),y+fh]],f>.42?'#eee7cd':f>.22?'#89856b':'#26261e',.6)+line(x+d,y,x+d,y+fh,'#c7c1a8',.8);
+if(f<.19){
+ let a=x+bw*.58,b=y+fh*.24;
+ bg+=rect(a,b,bw*.27,fh*.74,'#13150f');
+ for(let u=0;u<3;u++)for(let v=0;v<5;v++)bg+=rect(a+u*bw*.083+1,b+v*fh*.14+1,bw*.067,fh*.117,'#797355')
+}
+if(i===0||i===5&&j<2)bg+=rect(x,y,bw,fh,'#b7a565','opacity=".56"')+rect(x,y,bw,fh,'url(#hatch)','opacity=".38"');
+if(f>.6)bg+=rect(x+1,y+fh*.62,bw*.24,fh*.35,'#7b7659')+line(x+2,y+fh*.66,x+bw*.23,y+fh*.66,'#aba381',.6);
 for(let m=1;m<6;m++)bg+=line(x,y+m*fh/6,x+bw,y+m*fh/6,'#efe5c2',.32,'opacity=".25"');
 }
 for(let i=0;i<=N;i++)wall+=rect(X+i*bw-sl*.55,Y,sl*1.1,H,ivory,'stroke="#1d1e19" stroke-width=".8"');
 for(let j=0;j<=s.floors;j++)wall+=rect(X-sl,Y+j*fh-sl/2,W+2*sl,sl,ivory,'stroke="#1d1e19" stroke-width=".8"');
-function edge(side,g){
-let result=[];
-points.forEach((_,i)=>{
-if(i&&(i%2===0||i===1)){
-let t=side<0?(i===1?.7:.33):.66,pt=mix(joint(i-1,side,g),joint(i,side,g),t);
-pt[1]+=side*(side<0?.38:.32)*s.fold/100*k*s.depth*mix(points[i-1],points[i],t)[2];
-result.push(pt)
-}
-result.push(joint(i,side,g))
-});return result
-}
-let opening=[...edge(-1,s.gap),...edge(1,s.gap).reverse()];
-defs+='<mask id="void" maskUnits="userSpaceOnUse" x="-500" y="-500" width="2100" height="1700">'+rect(-500,-500,2100,1700,'white')+(points.length>1?poly(opening,'black',0):'')+'</mask><clipPath id="removed">'+(points.length>1?poly(opening,ink,0):'')+'</clipPath></defs>';
-for(let i=1;i<points.length;i++){
-let A=joint(i-1,-1),B=joint(i,-1),C=joint(i,1),D=joint(i-1,1),u=s.fold/100;
-let p=(t,r)=>mix(mix(A,B,t),mix(D,C,t),r);
-if(i%2===0||i===1){
-let t=i===1?.7:.33;
-skin+=poly([p(.03,.07),p(t,-.38*u),p(.94,.06),p(.58,.13)],'#ccbd8f');
-skin+=poly([p(.03,.07),p(t,-.38*u),p(t-.14,.04)],ivory);
-skin+=poly([p(.38,.93),p(.66,1+.32*u),p(.94,.96)],'#888466');
-}
-let tip=p(.26+.36*(i%2),.48+u*(i%2?.28:-.34));
-skin+=poly([A,B,C,D],'#292921',2)+poly([A,B,tip],i%2?'#ead9ad':'#aeaa8c')+poly([tip,C,D],i%3?'#787157':'#ded6af')+poly([tip,B,C],'url(#hatch)');
-let n=Math.max(2,Math.round((B[0]-A[0])*s.ribs/115));
-for(let j=0;j<n;j++){
-let t=j/n,v=(j+1)/n,f=.13+.22*u*Math.sin(2.4*j+i);
-let q=[p(t,.03),p(v,.03),p(v,.27+f),p(t,.23+f)];
-skin+=poly(q,(j+i)%7===0?'#ebbf40':(i+j)%3?'#eee8cf':'#bbb698',.85);
-if((i+j)%4===1)skin+=poly(q,'url(#hatch)',.5);
-skin+=poly([p(t,.75+f*.42),p(v,.68+f*.42),p(v,.97),p(t,.97)],(j+i)%6===1?'#af512c':'#d3c9a7',.8);
-skin+=line(...p(t,.32),...p(v,.79),ink,1.3)+line(...p(t,.8),...p(v,.36),'#e7dcb9',.7);
-}
-for(let r of [0,.08,.72,.92,1])skin+=line(...p(0,r),...p(1,r),ink,r===0?3:1.6)+line(...p(0,r+.017),...p(1,r+.017),ivory,.75);
-skin+=poly([p(0,.41),tip,p(1,.51),p(.55,.53)],'#181914',1)+line(...p(0,.44),...tip,'#e7ad35',1.8)+line(...tip,...p(1,.44),'#bb4324',1.6);
-if(i%2===0)skin+=poly([p(.03,.24),p(.73,.04),p(.87,.15),p(.39,.26)],ivory);
-}
+let {artwork,outlines}=sectionStudy(L,T,axis?s.length:s.width);
+skin=artwork;
+defs+='<mask id="void" maskUnits="userSpaceOnUse" x="-500" y="-500" width="2100" height="1700">'+rect(-500,-500,2100,1700,'white')+outlines+'</mask><clipPath id="removed">'+outlines+'</clipPath></defs>';
 let dx=Y+H+34,dy=X-30;
 anno+=line(X,dx,X+W,dx)+line(dy,Y,dy,Y+H)+txt(550,dx+20,L+' m')+txt(dy-32,354,+T.toFixed(2)+' m');
 for(let x of [X,X+W])anno+=line(x,dx-6,x,dx+6);
@@ -141,13 +233,13 @@ zoom=1;pan=[0,0];render();
 let box=paper.getBBox(),x=Math.min(0,box.x-22),y=Math.min(0,box.y-22),w=Math.max(1100,box.x+box.width+22)-x,h=Math.max(700,box.y+box.height+22)-y;
 zoom=Math.min(1100/w,700/h);pan=[x+w/2-550,y+h/2-350];render()
 }
-function loadStudy(){points=studies[$('preset').selectedIndex].map(p=>[...p,0]);selected=2;historyStack=[];editing=drawing=false;view(2);fit()}
+function loadStudy(){$('fork').checked=$('preset').selectedIndex===0;points=studies[$('preset').selectedIndex].map(p=>[...p,0]);selected=2;historyStack=[];editing=drawing=false;view(2);fit()}
 function stash(){historyStack.push(structuredClone(points))}
 function cancel(){if(drawing){points=origin;drawing=editing=false;selected=0;render()}}
 Array.from($('views').children).forEach((el,i)=>el.onclick=()=>{cancel();editing=false;view(i)});
 Array.from($('axes').children).forEach((el,i)=>el.onclick=()=>{axis=i;choose('axes',i);fit()});
 $('preset').onchange=loadStudy;$('ghost').onchange=render;
-$('reset').onclick=()=>{defaults();camera=home();showJoint=false;$('style3').selectedIndex=0;axis=0;choose('axes',0);$('ghost').checked=false;$('preset').selectedIndex=0;loadStudy()};
+$('reset').onclick=()=>{defaults();$('fork').checked=$('traces').checked=true;sheetView=0;cuts=[0,null,0,null];$("walls").checked=true;camera=home();showJoint=false;$('style3').selectedIndex=0;axis=0;choose('axes',0);$('ghost').checked=false;$('preset').selectedIndex=0;loadStudy()};
 $('draw').onclick=()=>{if(three)switchDim(false);if(drawing){if(points.length<2)return cancel();drawing=false;historyStack=[origin]}else{origin=points;points=[];drawing=editing=true;selected=0}view(2)};
 $('edit').onclick=()=>{if(three)switchDim(false);if(drawing)return cancel();editing=!editing;view(mode||2)};
 function insert(i){stash();points.splice(i,0,mix(points[i-1],points[i],.5));selected=i;render()}
@@ -179,6 +271,7 @@ document.onkeydown=e=>{if(e.key==='Escape')cancel();if(e.key==='Enter'&&drawing&
 $('save').onclick=()=>{if(three){paint(true);let a=document.createElement('a');a.download='Freespace-3D.png';a.href=canvas.toDataURL();a.click();paint();return}let svg=paper.cloneNode(true);svg.querySelector('#handles').remove();svg.setAttribute('width',1650);svg.setAttribute('height',1050);svg.insertAdjacentHTML('afterbegin',rect(-5000,-5000,10000,10000,'#e7e2d2'));let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}));a.download='Freespace-section.svg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 // Orthographic model. Local coordinates run along the section, down, and into the plan.
 const home=()=>({a:.49,b:.17,z:1,x:0,y:0});
+let sheetView=0,cuts=[0,null,0,null],drawingData;
 let camera=home(),mesh=[],strokes=[],focus,orbit,frame,extent,mid;
 function switchDim(on){
  if(drawing){if(points.length<2)cancel();else $('draw').click()}
@@ -186,14 +279,16 @@ function switchDim(on){
 }
 Array.from($('dims').children).forEach((el,i)=>el.onclick=()=>switchDim(!!i));
 Array.from($('camera').children).forEach((el,i)=>el.onclick=()=>{
- camera=home();[camera.a,camera.b]=[[.49,.17],[0,0],[0,Math.PI/2],[Math.PI/2,0]][i];paint()
+ camera=home();sheetView=i;render()
 });
+$('plane').onchange=e=>{cuts[sheetView]=e.target.selectedIndex;render()};
+$('walls').onchange=render;
 $('style3').onchange=render;
 $('node3').onchange=e=>{selected=e.target.selectedIndex;showJoint=true;render()};
 $('locate').onclick=()=>{showJoint=!showJoint;render()};
 $('shift').oninput=e=>{points[selected][3]=+e.target.value;showJoint=true;render()};
 canvas.oncontextmenu=e=>e.preventDefault();
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);orbit=[e.clientX,e.clientY,e.shiftKey||e.button!==0]};
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);orbit=[e.clientX,e.clientY,sheetView||e.shiftKey||e.button!==0]};
 canvas.onpointermove=e=>{
  if(!orbit)return;
  let dx=e.clientX-orbit[0],dy=e.clientY-orbit[1];orbit[0]=e.clientX;orbit[1]=e.clientY;
@@ -205,9 +300,22 @@ function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(three)
 canvas.onpointerup=canvas.onpointercancel=()=>{orbit=null;schedule()};
 canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.0015))};
 new ResizeObserver(()=>{if(three)schedule()}).observe($('sheet'));
+function kept(v,z,total){
+ let p=0,out=[];
+ for(let [a,b] of v.filter(q=>z>=q[2]&&z<=q[3]).sort((a,b)=>a[0]-b[0])){
+ if(a>p)out.push([p,Math.min(total,a)]);p=Math.max(p,b);if(p>=total)break
+ }
+ if(p<total)out.push([p,total]);return out
+}
 function render3(){
  const L=axis?s.width:s.length,D=axis?s.length:s.width,T=s.floors*s.height;
- const cut=$('style3').selectedIndex===0?D*s.slice/100:0,wire=$('style3').selectedIndex===1;
+ choose('camera',sheetView);
+ $('sheetTools').hidden=!sheetView;
+ $('style3').disabled=$('slice').disabled=!!sheetView;
+ $('slice').disabled=!!sheetView||mode===1;
+ $('explodeValue').value=sheetView?'Axo only':s.explode+'%';
+ const E=sheetView?0:s.explode/100;
+ const cut=!sheetView&&$('style3').selectedIndex===0?D*s.slice/100:0,wire=!sheetView&&$('style3').selectedIndex===1;
  $('hint').textContent='Drag to orbit · Shift + drag to pan · Scroll to zoom';
  $('node3').innerHTML=points.map((_,i)=>'<option>Joint '+(i+1)+'</option>').join('');
  $('node3').selectedIndex=selected;
@@ -216,9 +324,12 @@ function render3(){
  $('help').textContent='Use Edit in 2D to change the section path or local depth.';
  mesh=[];strokes=[];
  const dark=0x28251e,bone=0xf8f2d9,steel=0x706b54,rust=0xb84423,gold=0xe6b434;
- const stroke=(a,b,c=dark,t=.7)=>strokes.push([a,b,c,t]);
+ // Rigid translations keep the assembled coordinates available for cutting.
+ let delta=[0,0,0];
+ const moved=p=>E?[p[0]+delta[0]*E,p[1]+delta[1]*E,p[2]+delta[2]*E]:p;
+ const stroke=(a,b,c=dark,t=.7)=>strokes.push([moved(a),moved(b),c,t]);
  function face(q,c,border=true){
- for(let i=2;i<q.length;i++)mesh.push([q[0],q[i-1],q[i],c]);
+ for(let i=2;i<q.length;i++)mesh.push([moved(q[0]),moved(q[i-1]),moved(q[i]),c]);
  if(border)q.forEach((v,i)=>stroke(v,q[(i+1)%q.length]))
  }
  function box(x,y,z,w,h,d){
@@ -227,79 +338,32 @@ function render3(){
  face(q,0xcac4ac);face(r,0x514f41);
  for(let i=0;i<4;i++){let j=(i+1)%4;face([q[i],q[j],r[j],r[i]],[bone,0x99937a,0xe2dac0,0xb5ac90][i],false);stroke(q[i],r[i],0x575344,.48)}
  }
- // Each station carries the same section folds as the vector drawing.
- const nodes=points.map(([x,y,r,d],i)=>[L*x,T*y,s.depth*r,D*(.5+d/200+s.drift/200*Math.sin(i*1.72-.8))]);
- focus=nodes[selected];let slices=[];
- function station(i,t){
- let [x,y,h,z]=mix(nodes[i-1],nodes[i],t),m=i-1+t;
- let u=s.fold/100,fold=i===1||i%2===0,peak=i===1?.7:.33;
- let tri=v=>Math.min(t/v,(1-t)/(1-v));
- let rise=fold?.38*u*tri(peak)*mix(nodes[i-1],nodes[i],peak)[2]:0;
- let drop=fold?.32*u*tri(.66)*mix(nodes[i-1],nodes[i],.66)[2]:0;
- let top=y-h/2-rise,bot=y+h/2+drop;
- let half=s.span*.5*clamp(h/s.depth,.05,1.4)**.65;
- let tilt=Math.sin(s.twist*Math.PI/180)*Math.sin(m*1.43+.4);
- let at=(v,w)=>[x,top+(bot-top)*v,z+half*w];
- let ring=[at(0,tilt*.8),at(.16+.13*tilt,.72),at(.49+.27*tilt,1),at(.86,.61),at(1,-tilt*.65),at(.76,-.77),at(.47-.25*tilt,-1),at(.15,-.65)];
- return {x,top,bot,z,half,ring,at}
- }
- let footprint=[];
- for(let i=1;i<nodes.length;i++){
- let n=Math.max(2,Math.round((nodes[i][0]-nodes[i-1][0])*s.ribs/6));
- let ts=[...new Set([0,i===1?.7:.33,.66,1,...Array.from({length:n},(_,j)=>j/n)])].sort((a,b)=>a-b);
- let prev;
- for(let t of ts){
- let a=station(i,t);
- if(!slices.length||t>0)slices.push(a);
- footprint.push(a);
- if(mode!==0){
- if(!prev&&(i===1))face(a.ring,steel);
- if(t===1&&i===nodes.length-1)face(a.ring,steel);
- if(prev){
- let j=Math.floor(t*n+.001)+i;
- for(let r=0;r<8;r++){
- let f=(r+1)%8,A=prev.ring[r],B=a.ring[r],C=a.ring[f],E=prev.ring[f];
- let tone=[0xc9be98,0x928762,0x524e3e,0x38382f,0x514835,0x938762,0xe1d7b6,bone][r];
- face([A,B,C],(j+r)%13===0?gold:tone,false);
- face([A,C,E],(j*3+r)%17===0?rust:[bone,steel,0x39362c,0x29281f,0x39362c,0x605944,0xbab292,0xe7dec1][r],false);
- stroke(A,B,dark,1);stroke(B,C,dark,.72);stroke(A,C,dark,.5);
- if(r===6||r===0||r===1){
- stroke(mix(A,E,.16),mix(B,C,.16),bone,.9);
- if(j%3===0)for(let l=1;l<7;l++)stroke(mix(A,B,l/7),mix(E,C,(l-.7)/7),dark,.42)
- }
- }
- }
- }
- prev=a
- }
- if(mode!==0&&s.fin){
- let a=station(i,.05),b=station(i,.58),c=station(i,.94);
- for(let side of [-1,1]){
- let A=a.at(.42,side*.92),B=b.at(.22,side*.92),C=c.at(.46,side),tip=b.at(.42,side);
- tip[2]+=side*s.fin*(.9+i%3*.45);tip[1]-=s.fin*(.5+i%2);tip[0]+=s.fin*(i%2?-1:1);
- face([A,B,tip],i%3===1?gold:bone);face([B,C,tip],i%2?steel:rust);
- stroke(A,tip,dark,1.6);stroke(mix(A,B,.25),tip,rust,1.1);stroke(tip,c.at(.72,side*.75),dark,1.2)
- }
- }
- }
+ const {nodes,bands}=buildStudy(L,T,D,mode?face:()=>{},mode?stroke:()=>{},d=>delta=d);
+ focus=nodes[selected];
+ 
+ const shellCount=mesh.length;
+ if(E){focus=focus.slice();focus[3]-=E*(mode===2?D*.68:0)}
  let map=(x,z)=>axis?[125-wPlan/2+z*unit,36-hPlan/2+x*unit]:[125-wPlan/2+x*unit,36-hPlan/2+z*unit];
  const unit=Math.min(176/s.length,54/s.width),wPlan=s.length*unit,hPlan=s.width*unit;
- $('plan').innerHTML=rect(125-wPlan/2,36-hPlan/2,wPlan,hPlan,'#dedac9','stroke="#454539"')+(mode===0?'':poly([...footprint.map(a=>map(a.x,a.z-a.half)),...footprint.reverse().map(a=>map(a.x,a.z+a.half))],'#c1a065',.8))+line(...map(0,cut),...map(L,cut),red,1.6)+txt(125,83,s.length+' m',11)+txt(255,40,s.width+' m',11);
+ $('plan').innerHTML=rect(125-wPlan/2,36-hPlan/2,wPlan,hPlan,'#dedac9','stroke="#454539"')+(mode===0?'':bands.map(footprint=>poly([...footprint.map(a=>map(a.x,a.z-a.half)),...footprint.slice().reverse().map(a=>map(a.x,a.z+a.half))],'#c1a065',.8)).join(''))+line(...map(0,cut),...map(L,cut),red,1.6)+txt(125,83,s.length+' m',11)+txt(255,40,s.width+' m',11);
  // Sweep the two sides of each slab, splitting at every envelope crossing.
- if(mode!==1&&cut<D){
+
  const nx=Math.max(1,Math.round(L/s.bay)),nz=Math.max(1,Math.round(D/s.bay)),gap=s.gap;
- function sample(x){
+ function sampleBand(slices,x){
  if(mode===0||x<slices[0].x||x>slices.at(-1).x)return null;
  let j=1;while(j<slices.length-1&&slices[j].x<x)j++;
  let a=slices[j-1],b=slices[j],t=(x-a.x)/(b.x-a.x);
  let val=k=>a[k]+(b[k]-a[k])*t;
  return [val('top')-gap,val('bot')+gap,val('z')-val('half')-gap,val('z')+val('half')+gap]
  }
+ const sample=x=>bands.map(b=>sampleBand(b,x)).filter(Boolean);
+ if(mode!==1&&cut<D){
  // Recessed infill and angled reveals behind the structural bays.
  if(!wire)for(let i=0;i<nx;i++)for(let j=0;j<s.floors;j++){
  let a=i*L/nx,b=(i+1)*L/nx,y=j*s.height,h=s.height,z=D;
  let v=sample((a+b)/2);
- if(v&&v[3]>=D&&v[2]<=D&&v[1]>=y&&v[0]<=y+h)continue;
+ if(v.some(q=>q[3]>=D&&q[2]<=D&&q[1]>=y&&q[0]<=y+h))continue;
+ delta=[0,(j+.5-s.floors/2)*s.height*.88,D*.48];
  let f=(i*17+j*31)%13;
  face([[a,y,z],[b,y,z],[b,y+h,z],[a,y+h,z]],[0x343429,0x444236,0x24251e,0x504f40][f%4]);
  let x=a+(.24+.047*f)*(b-a);
@@ -310,9 +374,15 @@ function render3(){
  let x=i*L/nx,v=sample(x);
  for(let j=0;j<=nz;j++){
  let z=j*D/nz;if(z<cut)continue;
- let col=(y,end)=>box(x-.13,y,z-.13,.26,end-y,.26);
- if(v&&z>=v[2]&&z<=v[3]){col(0,Math.min(T,v[0]));col(Math.max(0,v[1]),T)}
- else col(0,T)
+ function col(y,end){
+ if(!E)return box(x-.13,y,z-.13,.26,end-y,.26);
+ for(let floor=0;floor<s.floors;floor++){
+ let start=Math.max(y,floor*s.height),stop=Math.min(end,(floor+1)*s.height);
+ delta=[(x-L/2)*.22,(floor+.5-s.floors/2)*s.height*.88,(z-D/2)*.32];
+ box(x-.13,start,z-.13,.26,stop-start,.26)
+ }
+ }
+ for(let [a,b] of kept(v,z,T))col(a,b)
  }
  }
  function slab(x,b,y,l,r,m,n){
@@ -325,8 +395,9 @@ function render3(){
  }
  }
  for(let f=0;f<=s.floors;f++){
+ delta=[0,(f-s.floors/2)*s.height*.88,0];
  let y=T*f/s.floors-.11,breaks=[0,L];
- if(mode===2)for(let i=1;i<slices.length;i++){
+ if(mode===2)for(let slices of bands)for(let i=1;i<slices.length;i++){
  let a=slices[i-1],b=slices[i];breaks.push(a.x,b.x);
  for(let [key,h] of [['top',y+.22+gap],['bot',y-gap]]){
  let t=(h-a[key])/(b[key]-a[key]);if(t>0&&t<1)breaks.push(a.x+t*(b.x-a.x))
@@ -342,28 +413,53 @@ function render3(){
  if(z>=cut&&z>=(l+m)/2&&z<=(r+n)/2)box(x,y,z-.11,b-x,.22,.22)
  }
  }
- if(!v||y+.22<v[0]||y>v[1])span(cut,D,cut,D);
- else{
- let a=sample(x),c=sample(b),bound=z=>clamp(z,cut,D);
- span(cut,bound(a[2]),cut,bound(c[2]));span(bound(a[3]),D,bound(c[3]),D)
+ // Split overlapping openings into a union of intervals across the slab.
+ let holes=[];
+ for(let band of bands){
+ let q=sampleBand(band,(x+b)/2);
+ if(!q||y+.22<q[0]||y>q[1])continue;
+ let a=sampleBand(band,x),c=sampleBand(band,b);
+ holes.push([a[2],a[3],c[2],c[3]].map(z=>clamp(z,cut,D)))
  }
+ holes.sort((a,b)=>a[0]+a[2]-b[0]-b[2]);
+ let u=cut,w=cut;
+ for(let [l,r,m,n] of holes){
+ if(l>u||m>w)span(u,Math.max(l,u),w,Math.max(m,w));
+ u=Math.max(u,r);w=Math.max(w,n)
+ }
+ if(u<D||w<D)span(u,D,w,D)
  }
  for(let j=0;j<=nx;j++){
  let x=j*L/nx,v=sample(x);
  function rail(l,r){if(r>l){if(wire)box(x-.1,y,l,.2,.22,r-l);else stroke([x,y,l],[x,y,r],0x807b67,.5)}}
- if(v&&y+.22>=v[0]&&y<=v[1]){rail(cut,Math.min(D,v[2]));rail(Math.max(cut,v[3]),D)}
- else rail(cut,D)
+ for(let [l,r] of kept(v.map(([a,b,c,d])=>[c,d,a-.22,b]),y,D))rail(Math.max(l,cut),r)
  }
  }
+ }
+ if(sheetView){
+ const plan=sheetView===2,end=sheetView===3,n=plan?s.floors:end?nx+1:nz+1;
+ let idx=cuts[sheetView]=Math.min(n-1,cuts[sheetView]??Math.floor(n/2));
+ const pos=i=>plan?i*s.height+1.2:end?i*L/nx:i*D/nz;
+ const name=i=>plan?'Floor '+(i+1):'Grid '+(i+1);
+ $('planeLabel').textContent=plan?'Floor plan':end?'End section':'Front section';
+ $('plane').innerHTML=Array.from({length:n},(_,i)=>'<option>'+name(i)+'  /  '+(plan?'Z':end?'X':'Y')+' = '+pos(i).toFixed(2)+' m</option>').join('');
+ $('plane').selectedIndex=idx;
+ $('wallsLabel').hidden=!plan||mode===1;
+ $('note').textContent=(plan?'Cut 1.20 m above floor. '+($('walls').checked&&mode!==1?'200 mm perimeter is a drawing overlay. ':''):'Cut through the selected column grid. ')+'Drawings use the assembled model.';
+ $('hint').textContent='Drag to pan · Scroll to zoom · Select a cut in the sidebar';
+ drawingData={plan,end,L,D,T,nx,nz,idx,pos:pos(idx),shellCount,sample};
+ let a=map(end?pos(idx):0,plan?0:end?0:pos(idx)),b=map(end?pos(idx):L,plan?D:end?D:pos(idx));
+ if(!plan)$('plan').innerHTML+=line(...a,...b,red,3);
  }
  const low=[0,0,0],hi=[L,T,D];
- if(mode!==0)for(let [a,b,c] of mesh)for(let p of [a,b,c])for(let i=0;i<3;i++){low[i]=Math.min(low[i],p[i]);hi[i]=Math.max(hi[i],p[i])}
+ if(mode!==0||E)for(let [a,b,c] of mesh)for(let p of [a,b,c])for(let i=0;i<3;i++){low[i]=Math.min(low[i],p[i]);hi[i]=Math.max(hi[i],p[i])}
  mid=mix(low,hi,.5);extent=hi.map((v,i)=>v-low[i]);paint()
 }
 // Depth-buffered scan conversion keeps ink lines behind opaque plates hidden.
 function paint(print=false){
  const cw=canvas.clientWidth,ch=canvas.clientHeight;if(!cw||!ch)return;
  const ratio=print?3:orbit?1:2,w=canvas.width=Math.round(cw*ratio),h=canvas.height=Math.round(ch*ratio);
+ if(sheetView)return drawPlate(w,h,ratio);
  const ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h),pixels=new Uint32Array(img.data.buffer),depth=new Float32Array(w*h);
  const rgb=c=>0xff000000|((c&255)<<16)|(c&65280)|(c>>>16);
  pixels.fill(rgb(0xe7e2d2));depth.fill(-Infinity);
@@ -408,11 +504,130 @@ function paint(print=false){
  ctx.fillStyle=red;ctx.strokeStyle=ivory;ctx.lineWidth=2;ctx.beginPath();ctx.arc(a,b,6,0,7);ctx.fill();ctx.stroke();
  ctx.fillRect(a+7,b-24,72,21);ctx.fillStyle=ivory;ctx.font='12px monospace';ctx.fillText('Joint '+(selected+1),a+13,b-10)
  }
- ctx.fillStyle='#504d40';ctx.font='11px monospace';ctx.fillText(['HOST','FREESPACE','INTERSECTION'][mode]+'   /   '+(axis?'TRANSVERSE':'LONGITUDINAL'),16,23);
+ ctx.fillStyle='#504d40';ctx.font='11px monospace';ctx.fillText((s.explode?'EXPLODED '+s.explode+'%   /   ':'')+['HOST','FREESPACE','INTERSECTION'][mode]+'   /   '+(axis?'TRANSVERSE':'LONGITUDINAL'),16,23);
  let len=[.01,.05,.1,.2,.5,1,2,5,10,20,50].filter(m=>m*scale<Math.min(110,cw/4)*ratio).pop()||.01;
  ctx.fillRect(cw-18-len*scale/ratio,ch-20,len*scale/ratio,2);ctx.textAlign='right';ctx.fillText(len+' m',cw-18,ch-26);
  $('scale').textContent=Math.round(z*100)+'%'
 }
 
+function drawPlate(w,h,ratio){
+ const {plan,end,L,D,T,nx,nz,idx,pos,shellCount,sample}=drawingData;
+ const c=canvas.getContext('2d'),W=w/ratio,H=h/ratio,A=end?D:L,B=plan?D:T,N=end?nz:nx,M=plan?nz:s.floors;
+ const project=([x,y,z])=>plan?[x,D-z]:end?[z,y]:[x,y];
+ const dim=plan?1:end?0:2,level=plan?T-pos:pos;
+ const shell=mesh.slice(0,shellCount),paper='#eeeada',black='#252820',fine='#867f6c',rust='#a33e21';
+ let xmin=0,xmax=A,ymin=0,ymax=B;
+ for(let tri of shell)for(let p of tri.slice(0,3)){
+ let [a,b]=project(p);xmin=Math.min(xmin,a);xmax=Math.max(xmax,a);ymin=Math.min(ymin,b);ymax=Math.max(ymax,b)
+ }
+ const small=W<550,pad=small?36:74,fs=small?8:11;
+ let k=camera.z*Math.min((W-pad*2)/(xmax-xmin),Math.max(45,H-(small?126:190))/(ymax-ymin));
+ const X=x=>W/2+camera.x+(x-(xmin+xmax)/2)*k,Y=y=>H/2+camera.y+(y-(ymin+ymax)/2)*k;
+ c.scale(ratio,ratio);c.fillStyle=paper;c.fillRect(0,0,W,H);
+ function segment(x,y,u,v,color=black,t=1){c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=color;c.lineWidth=t;c.stroke()}
+ function label(x,y,str,color=black,size=fs,align='center'){c.fillStyle=color;c.font=size+'px monospace';c.textAlign=align;c.fillText(str,x,y)}
+ function box(x,y,a,b,color,border,t=1){c.fillStyle=color;c.fillRect(X(x),Y(y),a*k,b*k);if(border){c.strokeStyle=border;c.lineWidth=t;c.strokeRect(X(x),Y(y),a*k,b*k)}}
+ function cutLine(tri,axis,value){
+ let hits=[];
+ for(let i=0;i<3;i++){
+ let a=tri[i],b=tri[(i+1)%3];
+ if((a[axis]<=value)!=(b[axis]<=value))hits.push(mix(a,b,(value-a[axis])/(b[axis]-a[axis])))
+ }
+ return hits
+ }
+ // Collect slab-top triangles. The same cut edges that create the 3D openings define the floor plan.
+ let slabs=Array.from({length:s.floors+1},()=>[]),floor=s.floors-idx;
+ for(let i=shellCount;i<mesh.length;i++){
+ let tri=mesh[i];if(tri[3]!==0x736f5e&&tri[3]!==0xbdb79f)continue;
+ let j=Math.round((tri[0][1]+.11)/s.height);slabs[j].push(tri)
+ }
+ if(mode!==1){
+ if(plan){
+ box(0,0,A,B,'#d6cdb6');
+ c.beginPath();
+ for(let tri of slabs[floor]){
+ let [a,b,d]=tri.slice(0,3).map(project);
+ c.moveTo(X(a[0]),Y(a[1]));c.lineTo(X(b[0]),Y(b[1]));c.lineTo(X(d[0]),Y(d[1]));c.closePath()
+ }
+ c.fillStyle='#faf7ea';c.fill();
+ c.strokeStyle=black;c.lineWidth=1.25;c.strokeRect(X(0),Y(0),A*k,B*k);
+ if($('walls').checked){
+ // Pairs of perimeter lines follow the slab except across the envelope.
+ c.save();c.clip();c.lineWidth=.2*k*2;c.strokeStyle='#b8ac91';c.strokeRect(X(0),Y(0),A*k,B*k);
+ c.strokeStyle=black;c.lineWidth=1.3;
+ for(let d of [0,.2])c.strokeRect(X(d),Y(d),(A-2*d)*k,(B-2*d)*k);
+ c.restore()
+ }
+ }else{
+ box(0,0,A,B,'#f8f4e6');
+ slabs.forEach((list,j)=>{
+ let intervals=[];
+ for(let tri of list){
+ let hit=cutLine(tri,dim,clamp(level,.00001,(end?L:D)-.00001));
+ if(hit.length===2)intervals.push(hit.map(p=>project(p)[0]).sort((a,b)=>a-b))
+ }
+ let merged=[];
+ for(let [l,r] of intervals.sort((a,b)=>a[0]-b[0])){
+ let last=merged.at(-1);if(last&&l<=last[1]+.0001)last[1]=Math.max(last[1],r);else merged.push([l,r])
+ }
+ for(let [l,r] of merged)box(l,j*s.height-.11,r-l,.22,'#938974',black,1.25)
+ })
+ }
+ }
+ c.setLineDash([8,3,1,3]);
+ for(let i=0;i<=N;i++)segment(X(A*i/N),Y(0)-20,X(A*i/N),Y(B)+13,'#a29883',.65);
+ for(let i=0;i<=M;i++)segment(X(0)-17,Y(B*i/M),X(A)+17,Y(B*i/M),'#a29883',.65);
+ c.setLineDash([]);
+ if(mode!==1)for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){
+ let x=L*i/nx,z=D*j/nz,v=sample(x),remain=kept(v,z,T);
+ if(plan){
+ if(remain.some(([a,b])=>level>=a&&level<=b))box(x-.13,D-z-.13,.26,.26,black,black,1)
+ }else if((end?i:j)===idx){
+ let column=(a,b)=>{if(b>a)box((end?z:x)-.13,a,.26,b-a,'#514f42',black)};
+ for(let [a,b] of remain)column(a,b)
+ }
+ }
+ // Clip the shell to the visible half-space. Plans show only the storey below the cutting plane.
+ function clip(q,d,limit,sign){
+ let out=[];
+ q.forEach((p,i)=>{let b=q[(i+1)%q.length],aIn=(p[d]-limit)*sign>=0;
+ if(aIn)out.push(p);
+ if(aIn!==((b[d]-limit)*sign>=0))out.push(mix(p,b,(limit-p[d])/(b[d]-p[d])))});
+ return out
+ }
+ let cutsHere=[];
+ for(let tri of shell){
+ let hit=cutLine(tri,dim,level);
+ if(hit.length===2)cutsHere.push(hit.map(project));
+ let q=clip(tri.slice(0,3),dim,level,end?-1:1);
+ if(plan)q=clip(q,1,level+1.2,-1);
+ if(q.length<3)continue;
+ c.beginPath();q.map(project).forEach(([x,y],i)=>i?c.lineTo(X(x),Y(y)):c.moveTo(X(x),Y(y)));c.closePath();
+ c.fillStyle='rgba(204,165,82,.09)';c.fill();c.strokeStyle='rgba(113,76,37,.31)';c.lineWidth=.55;c.stroke()
+ }
+ c.lineCap='round';
+ for(let [color,size] of [[rust,Math.max(3,k*.18)],['#fff2c5',Math.max(1,k*.18-2)]])
+ for(let [[x,y],[a,b]] of cutsHere)segment(X(x),Y(y),X(a),Y(b),color,size);
+ c.lineCap='butt';
+ let bottom=Y(B)+25;
+ segment(X(0),bottom,X(A),bottom,fine,.8);
+ for(let i=0;i<=N;i++){
+ let x=X(A*i/N);segment(x-3,bottom+3,x+3,bottom-3);
+ if(i%Math.max(1,Math.ceil(26/(k*A/N)))===0)label(x,Y(0)-25,''+(i+1),fine);
+ if(i<N&&k*A/N>38)label(x+k*A/N/2,bottom-5,(A/N).toFixed(2),fine,fs-1)
+ }
+ label(X(A/2),bottom+16,A.toFixed(2)+' m');
+ for(let j=0;j<=M;j++)if(j%Math.max(1,Math.ceil(14/(k*B/M)))===0)label(X(0)-10,Y(j*B/M)+3,plan?''+(M-j+1):'+'+((M-j)*s.height).toFixed(2),fine,fs-1,'right');
+ let side=X(A)+19;segment(side,Y(0),side,Y(B),fine,.8);
+ for(let y of [Y(0),Y(B)])segment(side-3,y+3,side+3,y-3);
+ c.save();c.translate(side+12,Y(B/2));c.rotate(-Math.PI/2);label(0,0,B.toFixed(2)+' m');c.restore();
+ let title=plan?'FLOOR PLAN':end?'END SECTION':'FRONT SECTION';
+ label(15,22,title+'  /  '+String(idx+1).padStart(2,'0')+'    '+(plan?'Z':end?'X':'Y')+' = '+pos.toFixed(2)+' m',rust,fs+1,'left');
+ label(W-15,22,['HOST','FREESPACE','INTERSECTION'][mode],black,fs,'right');
+ if(!small)label(W-16,H-19,mode===0?'HOST GRID':cutsHere.length?'OCHRE  /  PROJECTION     RED  /  CUT':'NO SHELL AT CUT PLANE',fine,10,'right');
+ $('scale').textContent=Math.round(camera.z*100)+'%'
+}
+
+$('fork').onchange=$('traces').onchange=render;
 defaults();loadStudy();
 </script></html>
